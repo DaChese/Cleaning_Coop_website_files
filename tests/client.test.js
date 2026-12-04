@@ -17,7 +17,7 @@ function element() {
 }
 function page(language, fetcher) {
   const button = element(), form = element(), status = element(), photo = element(), prompt = element(), submit = element();
-  submit.dataset = { en: 'Send quote request', es: 'Enviar solicitud' };
+  submit.dataset = { en: 'Send quote request', es: 'Enviar solicitud de cotización' };
   const fields = [element(), element(), element(), element(), element(), submit];
   fields.forEach(field => { field.disabled = false; });
   const values = {
@@ -77,7 +77,7 @@ test('provider errors and network failures preserve values', async () => {
     throw new Error('simulated disconnect');
   });
   await app.submitForm();
-  assert.match(app.status.textContent, /todavía no están listas/);
+  assert.match(app.status.textContent, /no podemos recibir solicitudes/);
   await app.submitForm();
   assert.equal(app.form.resetCount, 0);
   assert.equal(sent.length, 2);

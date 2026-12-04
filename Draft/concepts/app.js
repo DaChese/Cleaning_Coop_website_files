@@ -49,7 +49,7 @@ function updateLanguageUrl() {
 
 function translate() {
   // Let screen readers know which pronunciation to use.
-  document.documentElement.lang = language;
+  document.documentElement.lang = language === 'es' ? 'es-MX' : 'en';
   document.querySelectorAll('[data-en]').forEach(element => {
     renderCopy(element, element.dataset[language] ?? element.dataset.en);
   });
@@ -62,11 +62,11 @@ function translate() {
   });
   // Use full language names so first-time visitors do not have to decode ES/EN.
   languageButton.textContent = language === 'en' ? 'Ver en español' : 'View in English';
-  languageButton.lang = language === 'en' ? 'es' : 'en';
+  languageButton.lang = language === 'en' ? 'es-MX' : 'en';
   languageButton.setAttribute('aria-label', language === 'en' ? 'Ver esta página en español' : 'View this page in English');
   const prompt = document.querySelector('#language-prompt');
   prompt.textContent = language === 'en' ? '¿Prefieres español?' : 'Prefer English?';
-  prompt.lang = language === 'en' ? 'es' : 'en';
+  prompt.lang = language === 'en' ? 'es-MX' : 'en';
   status.textContent = '';
   updateLanguageUrl();
 }
@@ -152,8 +152,8 @@ form.addEventListener('submit', async event => {
       const messages = {
         400: ['Please check the form and try again.', 'Revisa el formulario e inténtalo de nuevo.'],
         403: ['We could not send your request. Please call or email us.', 'No pudimos enviar tu solicitud. Llámanos o escríbenos por correo.'],
-        429: ['Too many requests right now. Please call or email us.', 'Hay muchas solicitudes en este momento. Llámanos o escríbenos por correo.'],
-        503: ['Online requests are not ready yet. Please call or email us.', 'Las solicitudes en línea todavía no están listas. Llámanos o escríbenos por correo.']
+        429: ['Too many requests right now. Please call or email us.', 'Recibimos demasiadas solicitudes. Inténtalo más tarde o llámanos.'],
+        503: ['Online requests are not ready yet. Please call or email us.', 'Por ahora no podemos recibir solicitudes en línea. Llámanos o escríbenos por correo.']
       };
       const message = messages[response.status] || ['We could not send your request. Please try again or call us.', 'No pudimos enviar tu solicitud. Inténtalo de nuevo o llámanos.'];
       // Keep the provider's reason visible instead of hiding every 400 error.
@@ -171,12 +171,12 @@ form.addEventListener('submit', async event => {
     form.reset();
     status.textContent = language === 'en'
       ? 'Your quote request has been sent. Thank you! We’ll contact you to discuss the details.'
-      : '¡Tu solicitud de cotización se envió! Gracias. Te contactaremos para hablar de los detalles.';
+      : '¡Listo! Tu solicitud se envió. Nos pondremos en contacto contigo para revisar los detalles.';
   } catch {
     // A connection error is not a success. Leave values intact so retrying is easy.
     status.textContent = language === 'en'
       ? 'We could not confirm your request was sent. Please retry, or contact us by phone or email.'
-      : 'No pudimos confirmar el envío. Inténtalo de nuevo o contáctanos por teléfono o correo.';
+      : 'No pudimos confirmar si se envió tu solicitud. Inténtalo de nuevo o llámanos.';
   } finally {
     submitting = false;
     form.removeAttribute('aria-busy');
