@@ -27,11 +27,14 @@ function page(language, fetcher) {
   form.action = 'https://formspree.io/f/xyejgagb';
   form.reportValidity = () => true;
   form.querySelectorAll = () => fields;
-  form.querySelector = selector => selector === 'select' ? { selectedOptions: [{ textContent: language === 'es' ? 'Limpieza profunda' : 'Deep cleaning' }] } : submit;
+  const select = { disabled: false, value: 'deep-cleaning', selectedOptions: [{ textContent: language === 'es' ? 'Limpieza profunda' : 'Deep cleaning' }] };
+  const serviceLink = element();
+  serviceLink.dataset.service = 'windows-glass';
+  form.querySelector = selector => selector === 'select' ? select : submit;
   form.resetCount = 0;
   form.reset = () => { form.resetCount++; };
   const nodes = { '#language': button, '#quote-form': form, '#form-status': status, '.photo img': photo, '#language-prompt': prompt };
-  const document = { documentElement: {}, querySelector: key => nodes[key], querySelectorAll: () => [] };
+  const document = { documentElement: {}, querySelector: key => nodes[key], querySelectorAll: selector => selector === '[data-service]' ? [serviceLink] : [] };
   const context = {
     document, URL, URLSearchParams, AbortSignal, crypto: { randomUUID },
     location: { search: `?lang=${language}`, href: `https://coop.example.com/?lang=${language}` },
@@ -39,7 +42,7 @@ function page(language, fetcher) {
     FormData: class { get(name) { return values[name]; } }, fetch: fetcher
   };
   vm.runInNewContext(source, context);
-  return { form, status, submit, values, button, fields, submitForm: () => form.listeners.submit({ preventDefault() {} }) };
+  return { form, status, submit, values, button, fields, select, serviceLink, submitForm: () => form.listeners.submit({ preventDefault() {} }) };
 }
 
 for (const language of ['en', 'es']) {
@@ -137,4 +140,16 @@ test('HTTP 200 without Formspree acknowledgement never clears input', async () =
   const app = page('en', async () => ({ ok: true, json: async () => ({}) }));
   await app.submitForm();
   assert.equal(app.form.resetCount, 0);
+});
+
+test('service link selects its option without clearing entered details', () => {
+  const app = page('en', async () => {});
+  app.serviceLink.listeners.click();
+  assert.equal(app.select.value, 'windows-glass');
+  assert.equal(app.values.name, 'Aldo');
+  assert.equal(app.form.resetCount, 0);
+  app.select.disabled = true;
+  app.select.value = 'deep-cleaning';
+  app.serviceLink.listeners.click();
+  assert.equal(app.select.value, 'deep-cleaning');
 });

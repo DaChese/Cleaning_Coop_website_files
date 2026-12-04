@@ -1,4 +1,4 @@
-/* Design 01 uses fixed HTML and CSS. This script only switches languages,
+/* Draft 02 uses fixed HTML and CSS. This script only switches languages,
  * handles a failed stock photo, and submits quote requests. No libraries needed.
  */
 const params = new URLSearchParams(location.search);
@@ -37,7 +37,7 @@ function renderCopy(element, copy) {
 // Keep language in the link, never names, email addresses, or form messages.
 function updateLanguageUrl() {
   const url = new URL(location.href);
-  url.searchParams.delete('design'); // Old comparison links still open Design 01.
+  url.searchParams.delete('design'); // Old comparison links open the current draft.
   url.searchParams.set('lang', language);
   try {
     history.replaceState(null, '', url);
@@ -83,6 +83,17 @@ if (photo.complete && photo.naturalWidth === 0) showPhotoFallback();
 languageButton.addEventListener('click', () => {
   language = language === 'en' ? 'es' : 'en';
   translate();
+});
+
+// Service links still jump to the form without JS. With JS, save a little typing
+// by choosing the matching service. Never clear anything the visitor has entered.
+document.querySelectorAll('[data-service]').forEach(link => {
+  link.addEventListener('click', () => {
+    const select = form.querySelector('select');
+    if (select.disabled) return; // Leave an in-flight request alone.
+    select.value = link.dataset.service;
+    status.textContent = '';
+  });
 });
 
 // Disable repeat clicks while Formspree processes this submission.

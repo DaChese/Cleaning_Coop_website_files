@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="description" content="Go Pro Cleaning Cooperative: worker-owned commercial cleaning. Contact us for a quote. English and Spanish.">
-    <!-- Only our own code and the stock photo host can load. No native form posts. -->
+    <!-- Keep executable code local; allow only the photo host and quote provider. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://images.unsplash.com; font-src 'self'; connect-src 'self' https://formspree.io; object-src 'none'; base-uri 'none'; form-action https://formspree.io">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Go Pro Cleaning Cooperative</title>
@@ -35,8 +35,8 @@
       <section class="hero wrap">
         <div>
           <p class="eyebrow" data-en="WORKER-OWNED CLEANING COOPERATIVE" data-es="SOMOS UNA COOPERATIVA DE LIMPIEZA">WORKER-OWNED CLEANING COOPERATIVE</p>
-          <h1 data-en="Commercial cleaning.&lt;br&gt;With a personal touch." data-es="Limpieza para tu negocio.&lt;br&gt;Con atención y cuidado.">Commercial cleaning.<br>With a personal touch.</h1>
-          <p class="intro" data-en="We clean offices, vacation rentals, clinics, and retirement communities. Tell us about your space and the cleaning you need." data-es="Limpiamos oficinas, alojamientos vacacionales, clínicas y residencias para personas mayores. Cuéntanos sobre tu espacio y la limpieza que necesitas.">We clean offices, vacation rentals, clinics, and retirement communities. Tell us about your space and the cleaning you need.</p>
+          <h1 data-en="A clean space.&lt;br&gt;A team you can count on." data-es="Tu espacio, limpio.&lt;br&gt;Un equipo en quien confiar.">A clean space.<br>A team you can count on.</h1>
+          <p class="intro" data-en="Cleaning for offices, vacation rentals, clinics, and retirement communities." data-es="Limpiamos oficinas, alojamientos vacacionales, clínicas y residencias para personas mayores.">Cleaning for offices, vacation rentals, clinics, and retirement communities.</p>
           <div class="hero-actions">
             <a class="button" href="#quote" data-en="Request a Quote" data-es="Pide una cotización">Request a Quote</a>
             <a class="call-link" href="tel:+13134384489" data-en="Call (313) 438-4489" data-es="Llama al (313) 438-4489">Call (313) 438-4489</a>
@@ -48,30 +48,47 @@
           <img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&amp;fit=crop&amp;w=1400&amp;q=85" width="1400" height="1100" decoding="async" referrerpolicy="no-referrer" alt="Bright office with plants and shared work tables" data-en-alt="Bright office with plants and shared work tables" data-es-alt="Oficina luminosa con plantas y mesas de trabajo compartidas">
         </div>
       </section>
-      <!-- Four short descriptions replace the repeated actions and service accordions. -->
+      <!-- Each service links to the same form; JS also selects that service. -->
       <section id="services" class="services section">
         <div class="wrap">
-          <h2 data-en="What we clean" data-es="Qué limpiamos">What we clean</h2>
+          <div class="section-heading"><h2 data-en="Cleaning services" data-es="Servicios de limpieza">Cleaning services</h2></div>
           <div class="service-grid">
-          <article><h3 data-en="Deep cleaning" data-es="Limpieza profunda">Deep cleaning</h3><p data-en="A thorough clean for the areas that need extra attention." data-es="Una limpieza a fondo para las áreas que necesitan más atención.">A thorough clean for the areas that need extra attention.</p></article>
-          <article><h3 data-en="Carpets &amp; rugs" data-es="Alfombras y tapetes">Carpets & rugs</h3><p data-en="Cleaning for carpeted areas and rugs in your space." data-es="Limpieza de las alfombras y los tapetes de tu espacio.">Cleaning for carpeted areas and rugs in your space.</p></article>
-          <article><h3 data-en="Windows &amp; glass" data-es="Ventanas y cristales">Windows & glass</h3><p data-en="Care for the windows and glass around your workplace." data-es="Cuidamos las ventanas y los cristales de tu lugar de trabajo.">Care for the windows and glass around your workplace.</p></article>
-          <article><h3 data-en="Post-construction cleaning" data-es="Limpieza después de una obra">Post-construction cleaning</h3><p data-en="A finishing clean when building or renovation work is complete." data-es="La limpieza final cuando termina la construcción o remodelación.">A finishing clean when building or renovation work is complete.</p></article>
+            <a class="service-card" href="#quote" data-service="deep-cleaning">
+              <span class="service-number" aria-hidden="true">01</span>
+              <div><h3 data-en="Deep cleaning" data-es="Limpieza profunda">Deep cleaning</h3><p data-en="A thorough clean for the areas that need extra attention." data-es="Una limpieza a fondo para las áreas que necesitan más atención.">A thorough clean for the areas that need extra attention.</p></div>
+              <span class="service-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="service-card" href="#quote" data-service="carpets-rugs">
+              <span class="service-number" aria-hidden="true">02</span>
+              <div><h3 data-en="Carpets &amp; rugs" data-es="Alfombras y tapetes">Carpets &amp; rugs</h3><p data-en="Care for the carpets and rugs throughout your space." data-es="Limpieza de las alfombras y los tapetes de tu espacio.">Care for the carpets and rugs throughout your space.</p></div>
+              <span class="service-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="service-card" href="#quote" data-service="windows-glass">
+              <span class="service-number" aria-hidden="true">03</span>
+              <div><h3 data-en="Windows &amp; glass" data-es="Ventanas y cristales">Windows &amp; glass</h3><p data-en="Cleaning for the windows and glass around your workplace." data-es="Limpieza de las ventanas y los cristales de tu lugar de trabajo.">Cleaning for the windows and glass around your workplace.</p></div>
+              <span class="service-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="service-card" href="#quote" data-service="post-construction">
+              <span class="service-number" aria-hidden="true">04</span>
+              <div><h3 data-en="Post-construction cleaning" data-es="Limpieza después de una obra">Post-construction cleaning</h3><p data-en="A finishing clean after construction or renovation." data-es="La limpieza final cuando termina una obra o remodelación.">A finishing clean after construction or renovation.</p></div>
+              <span class="service-arrow" aria-hidden="true">↗</span>
+            </a>
           </div>
-          <p class="section-note" data-en="We’ll discuss the tasks, timing, and supplies with you when preparing your quote." data-es="Al preparar tu cotización, hablamos contigo sobre las tareas, los horarios y los productos de limpieza.">We’ll discuss the tasks, timing, and supplies with you when preparing your quote.</p>
         </div>
       </section>
-      <!-- One short story is enough to explain worker ownership without repeating it. -->
-      <section id="cooperative" class="wrap section co-op-section">
-        <h2 data-en="The people cleaning your space&lt;br&gt;also own the business." data-es="Quienes limpiamos tu espacio&lt;br&gt;también somos dueños del negocio.">The people cleaning your space<br>also own the business.</h2>
-        <p data-en="Go Pro is a worker-owned cooperative. We share in the decisions and take responsibility for our work. You can reach us directly by phone or email." data-es="Go Pro es una cooperativa de trabajadores. Compartimos las decisiones y nos hacemos responsables de nuestro trabajo. Puedes llamarnos o escribirnos directamente.">Go Pro is a worker-owned cooperative. We share in the decisions and take responsibility for our work. You can reach us directly by phone or email.</p>
-        <!-- Add real team photography here when approved images are available. -->
+      <!-- A strong text section introduces the owners without stand-in team photos. -->
+      <section id="cooperative" class="co-op-section section">
+        <div class="wrap co-op-inner">
+          <div><h2 data-en="The people cleaning your space also own the business." data-es="Quienes limpiamos tu espacio también somos dueños del negocio.">The people cleaning your space also own the business.</h2></div>
+          <div class="co-op-copy"><p data-en="We share in the decisions and take responsibility for our work." data-es="Compartimos las decisiones y nos hacemos responsables de nuestro trabajo.">We share in the decisions and take responsibility for our work.</p>
+</div>
+        </div>
       </section>
       <section id="quote" class="contact-section section">
         <div class="wrap contact-grid">
           <div>
             <h2 data-en="Let’s talk about your space." data-es="Hablemos de tu espacio.">Let’s talk about your space.</h2>
-            <p data-en="Call, email, or use this form to start your quote request." data-es="Llámanos, escríbenos o usa este formulario para pedir una cotización.">Call, email, or use this form to start your quote request.</p>
+            <p data-en="We’ll follow up to discuss your cleaning needs." data-es="Te contactaremos para hablar de la limpieza que necesitas.">We’ll follow up to discuss your cleaning needs.</p>
             <!-- When changing the number, update both its visible text and tel: digits. -->
             <div class="contact-methods">
               <a href="tel:+13134384489">(313) 438-4489</a>
@@ -81,6 +98,7 @@
           </div>
           <!-- Labels wrap the controls so their text is announced to screen readers. -->
           <form id="quote-form" action="https://formspree.io/f/xyejgagb" method="POST">
+            <div class="form-heading"><h3 data-en="Request a quote" data-es="Pide una cotización">Request a quote</h3></div>
             <label><span data-en="Your name" data-es="Tu nombre">Your name</span><input name="name" maxlength="100" autocomplete="name" required></label>
             <label><span data-en="Email address" data-es="Correo electrónico">Email address</span><input name="email" type="email" maxlength="254" autocomplete="email" required></label>
             <label><span data-en="Service" data-es="Servicio">Service</span><select name="service">
@@ -102,10 +120,7 @@
     </main>
     <footer class="wrap">
       <span>Go Pro Cleaning Cooperative</span>
-      <nav class="legal-links" aria-label="Legal information" data-en-label="Legal information" data-es-label="Información legal">
-        <a href="terms.html" data-en="Terms &amp; Conditions" data-es="Términos y condiciones">Terms & Conditions</a>
-        <a href="privacy.html" data-en="Privacy Policy" data-es="Política de privacidad">Privacy Policy</a>
-      </nav>
+      <a href="#home" data-en="Back to top ↑" data-es="Volver arriba ↑">Back to top ↑</a>
     </footer>
   </body>
 </html>
