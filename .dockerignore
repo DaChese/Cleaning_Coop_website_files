@@ -1,0 +1,14 @@
+# Only these deployment inputs belong in the Docker build context.
+**
+!Dockerfile
+!package.json
+!server.js
+!Draft/
+!Draft/concepts/
+!Draft/concepts/index.html
+!Draft/concepts/styles.css
+!Draft/concepts/app.js
+!Draft/concepts/terms.html
+!Draft/concepts/privacy.html
+!Draft/concepts/assets/
+!Draft/concepts/assets/go-pro-logo.png

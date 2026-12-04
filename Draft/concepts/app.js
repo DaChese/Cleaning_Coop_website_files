@@ -1,0 +1,167 @@
+/* Design 01 uses fixed HTML and CSS. This script only switches languages,
+ * handles a failed stock photo, and submits quote requests. No libraries needed.
+ */
+const params = new URLSearchParams(location.search);
+// Only these two language values are used; other URL values become English.
+let language = params.get('lang') === 'es' ? 'es' : 'en';
+const languageButton = document.querySelector('#language');
+const form = document.querySelector('#quote-form');
+const status = document.querySelector('#form-status');
+
+// Support only the tiny bit of formatting used by our copy. Everything else,
+// including HTML-looking input, becomes a text node rather than executable HTML.
+// This avoids innerHTML and does not rely on a browser-specific sanitizer API.
+function renderCopy(element, copy) {
+  const fragment = document.createDocumentFragment();
+  const stack = [fragment];
+  // Exact tokens only: tags with attributes, scripts, and other tags are just text.
+  const parts = copy.split(/(<br>|<em>|<\/em>|<i>|<\/i>)/g);
+  parts.forEach(part => {
+    const parent = stack[stack.length - 1];
+    if (part === '<br>') {
+      parent.append(document.createElement('br'));
+    } else if (part === '<em>' || part === '<i>') {
+      const child = document.createElement(part === '<em>' ? 'em' : 'i');
+      parent.append(child);
+      stack.push(child);
+    } else if (part === '</em>' || part === '</i>') {
+      // Only close the matching formatting element; ignore a stray closing tag.
+      if (stack.length > 1 && parent.localName === part.slice(2, -1)) stack.pop();
+    } else {
+      parent.append(document.createTextNode(part));
+    }
+  });
+  element.replaceChildren(fragment);
+}
+
+// Keep language in the link, never names, email addresses, or form messages.
+function updateLanguageUrl() {
+  const url = new URL(location.href);
+  url.searchParams.delete('design'); // Old comparison links still open Design 01.
+  url.searchParams.set('lang', language);
+  try {
+    history.replaceState(null, '', url);
+  } catch (error) {
+    // Some file:// viewers block history changes; the page can still work.
+    if (error.name !== 'SecurityError') throw error;
+  }
+}
+
+function translate() {
+  // Let screen readers know which pronunciation to use.
+  document.documentElement.lang = language;
+  document.querySelectorAll('[data-en]').forEach(element => {
+    renderCopy(element, element.dataset[language] ?? element.dataset.en);
+  });
+  // Accessible names and photo descriptions change with the visible wording.
+  document.querySelectorAll('[data-en-label]').forEach(element => {
+    element.setAttribute('aria-label', element.dataset[`${language}Label`]);
+  });
+  document.querySelectorAll('[data-en-alt]').forEach(element => {
+    element.setAttribute('alt', element.dataset[`${language}Alt`]);
+  });
+  // Use full language names so first-time visitors do not have to decode ES/EN.
+  languageButton.textContent = language === 'en' ? 'Ver en español' : 'View in English';
+  languageButton.lang = language === 'en' ? 'es' : 'en';
+  languageButton.setAttribute('aria-label', language === 'en' ? 'Ver esta página en español' : 'View this page in English');
+  const prompt = document.querySelector('#language-prompt');
+  prompt.textContent = language === 'en' ? '¿Prefieres español?' : 'Prefer English?';
+  prompt.lang = language === 'en' ? 'es' : 'en';
+  status.textContent = '';
+  updateLanguageUrl();
+}
+
+// Use an external listener, so the CSP can block all inline event handlers.
+const photo = document.querySelector('.photo img');
+function showPhotoFallback() {
+  photo.hidden = true; // The CSS illustration is already underneath the photo.
+}
+photo.addEventListener('error', showPhotoFallback);
+// A cached failure might happen before this deferred script starts listening.
+if (photo.complete && photo.naturalWidth === 0) showPhotoFallback();
+
+languageButton.addEventListener('click', () => {
+  language = language === 'en' ? 'es' : 'en';
+  translate();
+});
+
+// Keep the same request ID when a failed connection is retried with identical data.
+// This ID contains no visitor details; the server/provider use it to avoid duplicates.
+let previousPayload = '';
+let requestId = '';
+let submitting = false;
+const submitButton = form.querySelector('[type="submit"]');
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (submitting || !form.reportValidity()) return;
+  const data = new FormData(form);
+  const payload = {
+    name: String(data.get('name') || '').trim(),
+    email: String(data.get('email') || '').trim(),
+    service: String(data.get('service') || ''),
+    message: String(data.get('message') || '').trim(),
+    website: String(data.get('website') || ''),
+    language
+  };
+  if (!payload.name || !payload.message) {
+    status.textContent = language === 'en'
+      ? 'Please enter your name and tell us what you need cleaned.'
+      : 'Escribe tu nombre y cuéntanos qué necesitas limpiar.';
+    return;
+  }
+  const fingerprint = JSON.stringify(payload);
+  const fields = form.querySelectorAll('input, select, textarea, button');
+  try {
+    if (fingerprint !== previousPayload || !requestId) {
+      requestId = crypto.randomUUID();
+      previousPayload = fingerprint;
+    }
+    submitting = true;
+    form.setAttribute('aria-busy', 'true');
+    // Prevent edits and duplicate clicks while this particular request is in flight.
+    fields.forEach(field => { field.disabled = true; });
+    submitButton.textContent = language === 'en' ? 'Sending…' : 'Enviando…';
+    status.textContent = '';
+    const response = await fetch('/api/quotes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, requestId }),
+      signal: AbortSignal.timeout(12_000)
+    });
+    const result = await response.json();
+    if (!response.ok || result.ok !== true) {
+      const messages = {
+        400: ['Please check the form and try again.', 'Revisa el formulario e inténtalo de nuevo.'],
+        429: ['Too many requests right now. Please call or email us.', 'Hay muchas solicitudes en este momento. Llámanos o escríbenos por correo.'],
+        503: ['Online requests are not ready yet. Please call or email us.', 'Las solicitudes en línea todavía no están listas. Llámanos o escríbenos por correo.']
+      };
+      const message = messages[response.status] || ['We could not send your request. Please try again or call us.', 'No pudimos enviar tu solicitud. Inténtalo de nuevo o llámanos.'];
+      status.textContent = message[language === 'es' ? 1 : 0];
+      return;
+    }
+    // Only clear visitor input after the server confirms provider acceptance.
+    form.reset();
+    previousPayload = '';
+    requestId = '';
+    status.textContent = language === 'en'
+      ? 'Your quote request has been sent. Thank you! We’ll contact you to discuss the details.'
+      : '¡Tu solicitud de cotización se envió! Gracias. Te contactaremos para hablar de los detalles.';
+  } catch {
+    // A connection error is not a success. Leave values intact so retrying is easy.
+    status.textContent = language === 'en'
+      ? 'We could not confirm your request was sent. Please retry, or contact us by phone or email.'
+      : 'No pudimos confirmar el envío. Inténtalo de nuevo o contáctanos por teléfono o correo.';
+  } finally {
+    submitting = false;
+    form.removeAttribute('aria-busy');
+    fields.forEach(field => { field.disabled = false; });
+    submitButton.textContent = submitButton.dataset[language];
+  }
+});
+
+// Enable controls only after their listeners exist. Direct contact links work
+// even if this script fails or JavaScript is disabled.
+translate();
+languageButton.disabled = false;
+form.querySelector('[type="submit"]').disabled = false;

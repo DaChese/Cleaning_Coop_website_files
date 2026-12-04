@@ -1,0 +1,32 @@
+﻿# Only explicitly approved project files can be added with `git add .`.
+# New files stay local until you add an exception below.
+*
+
+# App and deployment configuration (no credentials).
+!/.gitignore
+!/.dockerignore
+!/.env.example
+!/package.json
+!/server.js
+!/Dockerfile
+!/README.md
+
+# Automated checks use dummy addresses and mock email delivery.
+!/.github/
+!/.github/workflows/
+!/.github/workflows/check.yml
+!/tests/
+!/tests/server.test.js
+!/tests/client.test.js
+
+# Only the active website and approved logo; no archives or reference documents.
+!/Draft/
+!/Draft/concepts/
+!/Draft/concepts/index.html
+!/Draft/concepts/styles.css
+!/Draft/concepts/app.js
+!/Draft/concepts/terms.html
+!/Draft/concepts/privacy.html
+!/Draft/concepts/README.md
+!/Draft/concepts/assets/
+!/Draft/concepts/assets/go-pro-logo.png
