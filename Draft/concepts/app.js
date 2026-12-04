@@ -133,6 +133,7 @@ form.addEventListener('submit', async event => {
     if (!response.ok || result.ok !== true) {
       const messages = {
         400: ['Please check the form and try again.', 'Revisa el formulario e inténtalo de nuevo.'],
+        403: ['Online requests are not configured for this website address yet. Please call or email us.', 'Las solicitudes en línea todavía no están configuradas para esta dirección web. Llámanos o escríbenos por correo.'],
         429: ['Too many requests right now. Please call or email us.', 'Hay muchas solicitudes en este momento. Llámanos o escríbenos por correo.'],
         503: ['Online requests are not ready yet. Please call or email us.', 'Las solicitudes en línea todavía no están listas. Llámanos o escríbenos por correo.']
       };

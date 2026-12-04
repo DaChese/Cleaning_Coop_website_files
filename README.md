@@ -20,7 +20,7 @@ On Windows PowerShell, if `npm.ps1` is blocked, use `npm.cmd start`, `npm.cmd te
 2. In Railway, create a service from that GitHub repository and select the branch to deploy (normally `main`). If the project lives inside another repository folder, set Railway's root directory to that folder instead.
 3. Railway detects the `Dockerfile`. It runs `node server.js`, binds to `0.0.0.0`, and uses Railway's injected `PORT`. There is no custom build command or package installation.
 4. Generate a public domain in the service's Networking settings. Set **Healthcheck Path** to `/health` in the service's deployment settings. Use one replica for this starter.
-5. Add the variables below to Railway. Set `PUBLIC_ORIGIN` to the exact generated origin, e.g. `https://your-service.up.railway.app`, with no trailing slash/path. Updating the site to a custom domain also requires updating this variable.
+5. Add the variables below to Railway. Set `PUBLIC_ORIGIN` to the exact generated origin, e.g. `https://your-service.up.railway.app`, with no trailing slash/path. Updating the site to an additional custom domain requires updating this variable. The app also accepts the HTTPS origin from Railway’s `RAILWAY_PUBLIC_DOMAIN` automatically.
 6. Redeploy. Confirm `/health` returns `{"status":"ok"}`, load the homepage, and test one English and one Spanish quote. Check the provider's delivery status and receiving inbox/spam folder. Success from the website means the provider accepted the message, not proof of inbox delivery.
 7. Keep GitHub autodeploys enabled for the intended branch. Optionally enable **Wait for CI** after the included GitHub Actions workflow has run successfully. Review permissions before granting Railway access to additional repositories.
 
@@ -30,7 +30,7 @@ Railway references: [GitHub autodeploys](https://docs.railway.com/deployments/gi
 
 | Railway variable | Purpose |
 | --- | --- |
-| `PUBLIC_ORIGIN` | Exact HTTPS origin where visitors use the form. Required for production quote submissions. |
+| `PUBLIC_ORIGIN` | Exact HTTPS origin where visitors use the form. Use for your canonical/custom domain. The Railway-provided public domain is accepted automatically. |
 | `RESEND_API_KEY` | Sending API key. Keep it in Railway Variables, never frontend JavaScript or GitHub. |
 | `EMAIL_FROM` | Sender at your verified domain, e.g. `Go Pro Quotes <quotes@your-domain.com>`. |
 | `QUOTE_TO` | Receiving address; defaults to `goprocleaningcoop@gmail.com`. |
@@ -71,3 +71,9 @@ Prepared locally for GitHub and Railway. Nothing has been pushed, deployed, or s
 ## Safe first commit
 
 The root `.gitignore` uses an explicit allowlist. Only the 17 approved source, deployment, documentation, workflow, and test files can be picked up by `git add .`. All other files stay ignored, including real `.env` files, draft archives, the full flyer reference, and historical test reports. When intentionally adding a new project file, add its exact path to `.gitignore` too. Do not use `git add -f` to bypass the list. `.env.example` is safe because its provider credentials are blank. The public phone number and receiving email remain visible in website source.
+
+## Quote form returns 403 / origin
+
+A live diagnostic reproduced `403 {"error":"origin"}` when posting from `https://cleaningcoopwebsitefiles-production.up.railway.app`. This means the request is blocked before the email provider is contacted. The code now accepts Railway's trusted `RAILWAY_PUBLIC_DOMAIN` hostname automatically, alongside any explicit `PUBLIC_ORIGIN`; unrelated origins remain blocked. Railway documents that variable at https://docs.railway.com/variables/reference.
+
+To fix an existing deployment immediately, set `PUBLIC_ORIGIN=https://cleaningcoopwebsitefiles-production.up.railway.app` in Railway Variables and deploy the variable change. Do not include `/?lang=en`, any other path, or `localhost`. Alternatively deploy the updated code so the generated Railway domain is recognized automatically. Keep `RESEND_API_KEY` and `EMAIL_FROM` configured too; the origin error currently prevents determining whether email delivery is ready. Live diagnostic request ID: `4a619dee-c147-4a52-9f98-73e5175ec25d`; no message was sent because the origin check rejected it.

@@ -30,6 +30,13 @@ const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 's
 
 export function configuration(env = process.env) {
   const origin = env.PUBLIC_ORIGIN?.trim().replace(/\/$/, '') || '';
+  // Railway supplies a bare hostname after a public domain has been generated.
+  // Trust that platform setting, never a hostname supplied by the visitor.
+  const railwayDomain = env.RAILWAY_PUBLIC_DOMAIN?.trim() || '';
+  if (railwayDomain && !/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(railwayDomain)) {
+    throw new Error('RAILWAY_PUBLIC_DOMAIN must be a bare hostname.');
+  }
+  const railwayOrigin = railwayDomain ? new URL(`https://${railwayDomain}`).origin : '';
   if (origin) {
     const url = new URL(origin);
     if (!['https:', 'http:'].includes(url.protocol) || url.origin !== origin) throw new Error('PUBLIC_ORIGIN must be an exact http(s) origin.');
@@ -39,7 +46,7 @@ export function configuration(env = process.env) {
   if (!Number.isInteger(budget) || budget < 1 || budget > 500) throw new Error('QUOTE_MAX_PER_HOUR must be 1–500.');
   const to = env.QUOTE_TO?.trim() || 'goprocleaningcoop@gmail.com';
   if (!emailPattern.test(to)) throw new Error('QUOTE_TO must be one email address.');
-  return { origin, budget, to, production: env.NODE_ENV === 'production', key: env.RESEND_API_KEY?.trim(), from: env.EMAIL_FROM?.trim() };
+  return { origin, railwayOrigin, budget, to, production: env.NODE_ENV === 'production', key: env.RESEND_API_KEY?.trim(), from: env.EMAIL_FROM?.trim() };
 }
 
 // Resend accepts the message for delivery; acceptance is not proof of inbox arrival.
@@ -122,8 +129,9 @@ export function createApp({ config = configuration(), mailer = sendEmail } = {})
       if (url.pathname === '/api/quotes') {
         if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(405, { error: 'method' }); }
         // Browsers must submit from our exact origin. This is not bot authentication.
-        const allowedOrigin = config.origin || (!config.production ? `http://${req.headers.host}` : '');
-        if (!allowedOrigin || req.headers.origin !== allowedOrigin) return json(403, { error: 'origin' });
+        const allowedOrigins = new Set([config.origin, config.railwayOrigin].filter(Boolean));
+        if (!config.production && !allowedOrigins.size) allowedOrigins.add(`http://${req.headers.host}`);
+        if (!allowedOrigins.has(req.headers.origin)) return json(403, { error: 'origin' });
         if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') return json(403, { error: 'origin' });
         if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) return json(415, { error: 'content_type' });
         // A global inbound ceiling avoids trusting spoofable proxy IP headers.

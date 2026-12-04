@@ -106,6 +106,27 @@ test('configuration validates production origin and recipient', () => {
   assert.throws(() => configuration({ NODE_ENV: 'production', PUBLIC_ORIGIN: 'http://site.example' }));
   assert.throws(() => configuration({ QUOTE_TO: 'not-an-email' }));
   assert.throws(() => configuration({ QUOTE_MAX_PER_HOUR: '0' }));
+  assert.throws(() => configuration({ RAILWAY_PUBLIC_DOMAIN: 'https://bad.example/path' }));
+});
+
+test('Railway public domain works without manually setting PUBLIC_ORIGIN', async t => {
+  const domain = 'cleaningcoopwebsitefiles-production.up.railway.app';
+  const platform = configuration({ NODE_ENV: 'production', RAILWAY_PUBLIC_DOMAIN: domain });
+  assert.equal(platform.railwayOrigin, `https://${domain}`);
+  let sent = 0;
+  const app = await fixture(t, { origin: '', railwayOrigin: platform.railwayOrigin }, async () => { sent++; });
+  assert.equal((await app.post(example(), { Origin: platform.railwayOrigin })).status, 200);
+  assert.equal((await app.post(example(), { Origin: 'https://attacker.example' })).status, 403);
+  assert.equal(sent, 1);
+});
+
+test('configured custom and Railway domains work together, but missing origin still fails closed', async t => {
+  const railwayOrigin = 'https://coop.up.railway.app';
+  const app = await fixture(t, { railwayOrigin });
+  assert.equal((await app.post(example())).status, 200);
+  assert.equal((await app.post(example(), { Origin: railwayOrigin })).status, 200);
+  const unconfigured = await fixture(t, { origin: '', railwayOrigin: '' });
+  assert.equal((await unconfigured.post(example())).status, 403);
 });
 
 test('Resend adapter uses authentication, timeout, and idempotency without a real network call', async t => {

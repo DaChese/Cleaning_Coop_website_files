@@ -94,6 +94,14 @@ test('a pending submission blocks repeat clicks and restores the button afterwar
   assert.equal(app.submit.disabled, false);
 });
 
+test('origin rejection explains the website configuration problem and keeps input', async () => {
+  const app = page('en', async () => ({ ok: false, status: 403, json: async () => ({ error: 'origin' }) }));
+  await app.submitForm();
+  assert.match(app.status.textContent, /not configured for this website address/);
+  assert.equal(app.form.resetCount, 0);
+  assert.equal(app.values.name, 'Aldo');
+});
+
 test('public HTML enables same-origin fetch and keeps credentials out of the page', () => {
   assert.match(html, /connect-src 'self'/);
   assert.match(html, /name="website"/);
