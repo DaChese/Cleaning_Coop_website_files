@@ -8,13 +8,15 @@ Run `npm start` from this folder and open http://localhost:3000. Use `npm run ch
 
 ## Quote email setup
 
-The quote form now uses Web3Forms, with the supplied co-op form key configured by default. The key is a public form identifier intended for browser use, not a Gmail password. Its receiving inbox is managed in Web3Forms. The visitor email becomes Reply-To, so you can reply from Gmail.
+The quote form uses Formspree at `https://formspree.io/f/xyejgagb`. This is a public endpoint, not a password. The receiving Gmail address and notification settings are managed in Formspree. Verify the recipient email there. Visitors' email addresses become Reply-To.
 
-The browser reads `/api/form-config`, then submits directly to `https://api.web3forms.com/submit`. Web3Forms requires browser submissions on its free plan; server-side usage requires a paid plan and IP whitelisting. See the [official API reference](https://docs.web3forms.com/getting-started/api-reference).
+The browser submits directly using vanilla JavaScript fetch, with JSON and `Accept: application/json`. No SDK, React, SMTP, Gmail authorization or custom sender domain is needed. See the [AJAX guide](https://help.formspree.io/articles/building-your-form/submit-forms-with-javascript-ajax/).
 
-To override the form key, set `WEB3FORMS_ACCESS_KEY` in the Railway **service's** Variables. Shared variables must also be referenced by that service. Do not enter Gmail passwords. For a different website, use that website's own form key and receiving inbox.
+The form action in index.html is the single endpoint setting. No `/api/form-config` or email-provider environment variable is used. Remove obsolete `WEB3FORMS_ACCESS_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `QUOTE_TO`, and `QUOTE_MAX_PER_HOUR` settings from Railway when convenient. PUBLIC_ORIGIN is no longer required.
 
-Resend, SMTP, a verified sender domain, and `PUBLIC_ORIGIN` are no longer needed for this form. You can remove old `RESEND_API_KEY`, `EMAIL_FROM`, `QUOTE_TO`, and `QUOTE_MAX_PER_HOUR` settings.
+If using Formspree's Restrict to Domain setting, enter `cleaningcoopwebsitefiles-production.up.railway.app` without a protocol. The page and server use strict-origin-when-cross-origin so Formspree can identify the origin without receiving URL paths or query strings. The stock image still uses no-referrer separately.
+
+Free-plan allowance is 50 submissions per account per month. Confirm current limits in Formspree. Configure provider spam protection in its dashboard; the local honeypot is only an extra filter, not server-enforced bot protection.
 
 ## GitHub and Railway
 
@@ -26,12 +28,12 @@ After deployment, submit one clearly labeled English test and one Spanish test f
 
 - `Draft/concepts/index.html`: bilingual content and contact details.
 - `Draft/concepts/styles.css`: responsive styling and flyer colors.
-- `Draft/concepts/app.js`: language switching and Web3Forms submission.
-- `server.js`: public-file allowlist, security headers, health and public form configuration.
+- `Draft/concepts/app.js`: language switching and Formspree submission.
+- `server.js`: public-file allowlist, security headers, health checks.
 - `tests/`: local HTTP and frontend tests, including English/Spanish success, failures and repeat clicks.
 
-The server does not receive or store quote content. Name, email, service, message and language go to Web3Forms and the configured inbox. Honeypot checks and provider filtering help reduce spam; browser validation and repeat-click protection are convenience measures, not server-enforced security. There is no durable duplicate prevention or automatic retry. A timeout can leave delivery uncertain.
+The server does not receive or store quote content. Name, email, service, message and language go to Formspree and the configured inbox. A local honeypot and provider filtering help reduce spam; browser validation and repeat-click protection are convenience measures, not server-enforced security. There is no durable duplicate prevention or automatic retry. A timeout can leave delivery uncertain.
 
-CSP allows connections only to this site and Web3Forms. Visitor text is never inserted with innerHTML. Only approved public files are served; .env, notes and archives are excluded. The provider and Gmail have their own data retention policies. Terms and Privacy remain placeholders and need final wording for this data flow before public launch.
+CSP allows connections only to this site and Formspree. Visitor text is never inserted with innerHTML. Only approved public files are served; .env, notes and archives are excluded. The provider and Gmail have their own data retention policies. Terms and Privacy remain placeholders and need final wording for this data flow before public launch.
 
 The root .gitignore allows only the 17 intended source, deployment, documentation and test files. Real .env files remain ignored. Add new intended paths to the allowlist; do not bypass it with git add -f.

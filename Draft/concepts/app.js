@@ -85,7 +85,7 @@ languageButton.addEventListener('click', () => {
   translate();
 });
 
-// Disable repeat clicks while Web3Forms processes this submission.
+// Disable repeat clicks while Formspree processes this submission.
 let submitting = false;
 const submitButton = form.querySelector('[type="submit"]');
 
@@ -101,6 +101,13 @@ form.addEventListener('submit', async event => {
     website: String(data.get('website') || ''),
     language
   };
+  // This local trap is only a small extra filter; provider spam protection still matters.
+  if (payload.website) {
+    status.textContent = language === 'en'
+      ? 'We could not send your request. Please call or email us.'
+      : 'No pudimos enviar tu solicitud. Llámanos o escríbenos por correo.';
+    return;
+  }
   if (!payload.name || !payload.message) {
     status.textContent = language === 'en'
       ? 'Please enter your name and tell us what you need cleaned.'
@@ -115,33 +122,22 @@ form.addEventListener('submit', async event => {
     fields.forEach(field => { field.disabled = true; });
     submitButton.textContent = language === 'en' ? 'Sending…' : 'Enviando…';
     status.textContent = '';
-    // Load only the public form identifier; no Gmail password is involved.
-    const settingsResponse = await fetch('/api/form-config', { signal: AbortSignal.timeout(8000) });
-    if (!settingsResponse.ok) {
-      status.textContent = language === 'en'
-        ? 'Online requests are not ready yet. Please call or email us.'
-        : 'Las solicitudes en línea todavía no están listas. Llámanos o escríbenos por correo.';
-      return;
-    }
-    const settings = await settingsResponse.json();
-    if (!settings.accessKey) throw new Error('Missing form configuration');
-    // Free Web3Forms submissions go straight from the browser to their API.
-    // The email field becomes Reply-To, so the co-op can reply in Gmail.
-    const response = await fetch('https://api.web3forms.com/submit', {
+    // Submit straight to our public Formspree endpoint. No Gmail credentials.
+    // Only the site's origin is shared, for Formspree's domain restriction setting.
+    const response = await fetch(form.action, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      referrerPolicy: 'strict-origin-when-cross-origin',
       body: JSON.stringify({
-        access_key: settings.accessKey,
         name: payload.name, email: payload.email,
         service: form.querySelector('select').selectedOptions[0].textContent,
         message: payload.message, language: payload.language,
-        subject: language === 'es' ? 'Solicitud de cotización — Go Pro' : 'Cleaning quote request — Go Pro',
-        botcheck: Boolean(payload.website)
+        _subject: language === 'es' ? 'Solicitud de cotización — Go Pro' : 'Cleaning quote request — Go Pro'
       }),
       signal: AbortSignal.timeout(15000)
     });
     const result = await response.json();
-    if (!response.ok || result.success !== true) {
+    if (!response.ok || result.ok !== true) {
       const messages = {
         400: ['Please check the form and try again.', 'Revisa el formulario e inténtalo de nuevo.'],
         403: ['We could not send your request. Please call or email us.', 'No pudimos enviar tu solicitud. Llámanos o escríbenos por correo.'],
@@ -149,10 +145,18 @@ form.addEventListener('submit', async event => {
         503: ['Online requests are not ready yet. Please call or email us.', 'Las solicitudes en línea todavía no están listas. Llámanos o escríbenos por correo.']
       };
       const message = messages[response.status] || ['We could not send your request. Please try again or call us.', 'No pudimos enviar tu solicitud. Inténtalo de nuevo o llámanos.'];
-      status.textContent = message[language === 'es' ? 1 : 0];
+      // Keep the provider's reason visible instead of hiding every 400 error.
+      // textContent keeps this external text harmless; never render it as HTML.
+      // Formspree returns validation details in an errors array.
+      const providerReason = Array.isArray(result.errors)
+        ? result.errors.map(error => error.message).filter(value => typeof value === 'string').join(' ')
+        : result.error ?? result.message;
+      const reason = typeof providerReason === 'string' ? providerReason.trim().slice(0, 300) : '';
+      status.textContent = message[language === 'es' ? 1 : 0]
+        + (reason ? ` ${language === 'es' ? 'Detalle' : 'Details'}: ${reason}` : '');
       return;
     }
-    // Only clear visitor input after Web3Forms confirms acceptance.
+    // Only clear visitor input after Formspree confirms acceptance.
     form.reset();
     status.textContent = language === 'en'
       ? 'Your quote request has been sent. Thank you! We’ll contact you to discuss the details.'

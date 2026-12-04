@@ -24,6 +24,7 @@ function page(language, fetcher) {
     name: 'Aldo', email: 'aldo@example.com', service: 'deep-cleaning', website: '',
     message: language === 'es' ? 'SOLO PRUEBA — Aldo. Una oficina pequeña. ¡Gracias!' : 'TEST ONLY — Aldo. A small office.'
   };
+  form.action = 'https://formspree.io/f/xyejgagb';
   form.reportValidity = () => true;
   form.querySelectorAll = () => fields;
   form.querySelector = selector => selector === 'select' ? { selectedOptions: [{ textContent: language === 'es' ? 'Limpieza profunda' : 'Deep cleaning' }] } : submit;
@@ -35,7 +36,7 @@ function page(language, fetcher) {
     document, URL, URLSearchParams, AbortSignal, crypto: { randomUUID },
     location: { search: `?lang=${language}`, href: `https://coop.example.com/?lang=${language}` },
     history: { replaceState() {} },
-    FormData: class { get(name) { return values[name]; } }, fetch: (url, options) => url === '/api/form-config' ? Promise.resolve({ ok: true, json: async () => ({ accessKey: 'test-public-form-key' }) }) : fetcher(url, options)
+    FormData: class { get(name) { return values[name]; } }, fetch: fetcher
   };
   vm.runInNewContext(source, context);
   return { form, status, submit, values, button, fields, submitForm: () => form.listeners.submit({ preventDefault() {} }) };
@@ -46,16 +47,16 @@ for (const language of ['en', 'es']) {
     let sent;
     const app = page(language, async (url, options) => {
       sent = { url, options };
-      return { ok: true, json: async () => ({ success: true }) };
+      return { ok: true, json: async () => ({ ok: true }) };
     });
     await app.submitForm();
     const payload = JSON.parse(sent.options.body);
-    assert.equal(sent.url, 'https://api.web3forms.com/submit');
+    assert.equal(sent.url, 'https://formspree.io/f/xyejgagb');
     assert.equal(sent.options.method, 'POST');
     assert.equal(payload.name, 'Aldo');
     assert.equal(payload.language, language);
-    assert.equal(payload.access_key, 'test-public-form-key');
-    assert.equal(payload.botcheck, false);
+    assert.equal(Object.hasOwn(payload, 'access_key'), false);
+    assert.equal(sent.options.referrerPolicy, 'strict-origin-when-cross-origin');
     assert.equal(payload.service, language === 'es' ? 'Limpieza profunda' : 'Deep cleaning');
     assert.equal(app.form.resetCount, 1);
     assert.equal(app.fields.every(field => !field.disabled), true);
@@ -92,7 +93,7 @@ test('a pending submission blocks repeat clicks and restores the button afterwar
   await app.submitForm();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(count, 1);
-  resolve({ ok: true, json: async () => ({ success: true }) });
+  resolve({ ok: true, json: async () => ({ ok: true }) });
   await pending;
   assert.equal(app.submit.disabled, false);
 });
@@ -113,14 +114,27 @@ test('public HTML enables same-origin fetch and keeps credentials out of the pag
   assert.ok(!source.includes('mailto:'));
 });
 
-test('a filled honeypot is forwarded as the provider bot check', async () => {
-  let body;
-  const app = page('en', async (_url, options) => {
-    body = JSON.parse(options.body);
-    return { ok: false, status: 400, json: async () => ({ success: false }) };
-  });
+test('a filled honeypot blocks submission without claiming success', async () => {
+  let calls = 0;
+  const app = page('en', async () => { calls++; });
   app.values.website = 'spam';
   await app.submitForm();
-  assert.equal(body.botcheck, true);
+  assert.equal(calls, 0);
+  assert.equal(app.form.resetCount, 0);
+});
+for (const language of ['en', 'es']) {
+  test(`Formspree validation reason is visible (${language}) without clearing input`, async () => {
+    const reason = 'Please enter a valid email address';
+    const app = page(language, async () => ({ ok: false, status: 422,
+      json: async () => ({ errors: [{ field: 'email', message: reason }] }) }));
+    await app.submitForm();
+    assert.ok(app.status.textContent.includes(reason));
+    assert.equal(app.form.resetCount, 0);
+    assert.equal(app.submit.disabled, false);
+  });
+}
+test('HTTP 200 without Formspree acknowledgement never clears input', async () => {
+  const app = page('en', async () => ({ ok: true, json: async () => ({}) }));
+  await app.submitForm();
   assert.equal(app.form.resetCount, 0);
 });

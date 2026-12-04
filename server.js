@@ -1,4 +1,4 @@
-/* One small server for Railway: public pages + public Web3Forms configuration.
+/* One small server for Railway: public pages for the bilingual quote website.
  * No packages, database, Gmail credentials, or visitor-data logging.
  */
 import http from 'node:http';
@@ -17,23 +17,17 @@ const assets = new Map([
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/assets/go-pro-logo.png', ['assets/go-pro-logo.png', 'image/png']]
 ]);
-const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://images.unsplash.com; font-src 'self'; connect-src 'self' https://api.web3forms.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://images.unsplash.com; font-src 'self'; connect-src 'self' https://formspree.io; object-src 'none'; base-uri 'none'; form-action https://formspree.io; frame-ancestors 'none'";
 
 export function configuration(env = process.env) {
-  // Web3Forms keys are public form identifiers, intended for browser use.
-  // Railway can override this co-op form key without changing the source.
-  const accessKey = (env.WEB3FORMS_ACCESS_KEY ?? '07f74576-9ac6-42cc-a346-07fe232c95b7').trim();
-  if (accessKey && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(accessKey)) {
-    throw new Error('WEB3FORMS_ACCESS_KEY must be the form UUID.');
-  }
-  return { accessKey, production: env.NODE_ENV === 'production' };
+  return { production: env.NODE_ENV === 'production' };
 }
 
 export function createApp({ config = configuration() } = {}) {
   const server = http.createServer(async (req, res) => {
     res.setHeader('Content-Security-Policy', csp);
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('Cache-Control', 'no-store');
@@ -45,12 +39,6 @@ export function createApp({ config = configuration() } = {}) {
     try {
       const url = new URL(req.url, 'http://localhost');
       if (url.pathname === '/health' && req.method === 'GET') return json(200, { status: 'ok' });
-      if (url.pathname === '/api/form-config') {
-        if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return json(405, { error: 'method' }); }
-        // This is intentionally public. Mail destination is controlled in Web3Forms.
-        if (!config.accessKey) return json(503, { error: 'not_configured' });
-        return json(200, { accessKey: config.accessKey });
-      }
       if (!['GET', 'HEAD'].includes(req.method)) return json(405, { error: 'method' });
       const asset = assets.get(url.pathname);
       if (!asset) return json(404, { error: 'not_found' });

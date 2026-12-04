@@ -23,19 +23,14 @@ test('serves only approved public files with security headers', async t => {
 });
 
 
-test('public form configuration is uncached and never accepts submissions', async t => {
+test('security policy permits Formspree and origin-only referrers', async t => {
   const app = await fixture(t);
-  const response = await fetch(app.base + '/api/form-config');
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { accessKey: configuration().accessKey });
-  assert.equal(response.headers.get('cache-control'), 'no-store');
-  assert.match(response.headers.get('content-security-policy'), /connect-src 'self' https:\/\/api.web3forms.com/);
-  assert.equal((await fetch(app.base + '/api/form-config', { method: 'POST' })).status, 405);
+  const response = await fetch(app.base + '/');
+  assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+  const csp = response.headers.get('content-security-policy');
+  assert.ok(csp.includes("connect-src 'self' https://formspree.io"));
+  assert.ok(csp.includes('form-action https://formspree.io'));
+  assert.ok(!csp.includes('web3forms'));
+  assert.equal((await fetch(app.base + '/api/form-config')).status, 404);
   assert.equal((await fetch(app.base + '/api/quotes', { method: 'POST' })).status, 405);
-  const missing = await fixture(t, { accessKey: '' });
-  assert.equal((await fetch(missing.base + '/api/form-config')).status, 503);
-});
-test('configuration validates the form key', () => {
-  assert.throws(() => configuration({ WEB3FORMS_ACCESS_KEY: 'not-a-key' }));
-  assert.equal(configuration({ WEB3FORMS_ACCESS_KEY: '' }).accessKey, '');
 });
