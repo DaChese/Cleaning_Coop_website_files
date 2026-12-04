@@ -26,7 +26,7 @@ function page(language, fetcher) {
   };
   form.reportValidity = () => true;
   form.querySelectorAll = () => fields;
-  form.querySelector = () => submit;
+  form.querySelector = selector => selector === 'select' ? { selectedOptions: [{ textContent: language === 'es' ? 'Limpieza profunda' : 'Deep cleaning' }] } : submit;
   form.resetCount = 0;
   form.reset = () => { form.resetCount++; };
   const nodes = { '#language': button, '#quote-form': form, '#form-status': status, '.photo img': photo, '#language-prompt': prompt };
@@ -35,7 +35,7 @@ function page(language, fetcher) {
     document, URL, URLSearchParams, AbortSignal, crypto: { randomUUID },
     location: { search: `?lang=${language}`, href: `https://coop.example.com/?lang=${language}` },
     history: { replaceState() {} },
-    FormData: class { get(name) { return values[name]; } }, fetch: fetcher
+    FormData: class { get(name) { return values[name]; } }, fetch: (url, options) => url === '/api/form-config' ? Promise.resolve({ ok: true, json: async () => ({ accessKey: 'test-public-form-key' }) }) : fetcher(url, options)
   };
   vm.runInNewContext(source, context);
   return { form, status, submit, values, button, fields, submitForm: () => form.listeners.submit({ preventDefault() {} }) };
@@ -46,15 +46,17 @@ for (const language of ['en', 'es']) {
     let sent;
     const app = page(language, async (url, options) => {
       sent = { url, options };
-      return { ok: true, json: async () => ({ ok: true }) };
+      return { ok: true, json: async () => ({ success: true }) };
     });
     await app.submitForm();
     const payload = JSON.parse(sent.options.body);
-    assert.equal(sent.url, '/api/quotes');
+    assert.equal(sent.url, 'https://api.web3forms.com/submit');
     assert.equal(sent.options.method, 'POST');
     assert.equal(payload.name, 'Aldo');
     assert.equal(payload.language, language);
-    assert.ok(payload.requestId);
+    assert.equal(payload.access_key, 'test-public-form-key');
+    assert.equal(payload.botcheck, false);
+    assert.equal(payload.service, language === 'es' ? 'Limpieza profunda' : 'Deep cleaning');
     assert.equal(app.form.resetCount, 1);
     assert.equal(app.fields.every(field => !field.disabled), true);
     assert.match(app.status.textContent, language === 'es' ? /solicitud.*se envió/ : /request has been sent/);
@@ -62,7 +64,7 @@ for (const language of ['en', 'es']) {
   });
 }
 
-test('provider errors and network failures preserve values and reuse the request ID', async () => {
+test('provider errors and network failures preserve values', async () => {
   const sent = [];
   let attempt = 0;
   const app = page('es', async (_url, options) => {
@@ -74,7 +76,7 @@ test('provider errors and network failures preserve values and reuse the request
   assert.match(app.status.textContent, /todavía no están listas/);
   await app.submitForm();
   assert.equal(app.form.resetCount, 0);
-  assert.equal(sent[0].requestId, sent[1].requestId);
+  assert.equal(sent.length, 2);
   assert.equal(app.values.name, 'Aldo');
   assert.match(app.status.textContent, /No pudimos confirmar/);
 });
@@ -88,16 +90,17 @@ test('a pending submission blocks repeat clicks and restores the button afterwar
   const pending = app.submitForm();
   assert.equal(app.submit.disabled, true);
   await app.submitForm();
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(count, 1);
-  resolve({ ok: true, json: async () => ({ ok: true }) });
+  resolve({ ok: true, json: async () => ({ success: true }) });
   await pending;
   assert.equal(app.submit.disabled, false);
 });
 
-test('origin rejection explains the website configuration problem and keeps input', async () => {
+test('provider rejection keeps input and reports failure', async () => {
   const app = page('en', async () => ({ ok: false, status: 403, json: async () => ({ error: 'origin' }) }));
   await app.submitForm();
-  assert.match(app.status.textContent, /not configured for this website address/);
+  assert.match(app.status.textContent, /could not send your request/);
   assert.equal(app.form.resetCount, 0);
   assert.equal(app.values.name, 'Aldo');
 });
@@ -108,4 +111,16 @@ test('public HTML enables same-origin fetch and keeps credentials out of the pag
   assert.match(html, /type="submit" disabled/);
   assert.ok(!html.includes('RESEND_API_KEY'));
   assert.ok(!source.includes('mailto:'));
+});
+
+test('a filled honeypot is forwarded as the provider bot check', async () => {
+  let body;
+  const app = page('en', async (_url, options) => {
+    body = JSON.parse(options.body);
+    return { ok: false, status: 400, json: async () => ({ success: false }) };
+  });
+  app.values.website = 'spam';
+  await app.submitForm();
+  assert.equal(body.botcheck, true);
+  assert.equal(app.form.resetCount, 0);
 });

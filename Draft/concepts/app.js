@@ -85,10 +85,7 @@ languageButton.addEventListener('click', () => {
   translate();
 });
 
-// Keep the same request ID when a failed connection is retried with identical data.
-// This ID contains no visitor details; the server/provider use it to avoid duplicates.
-let previousPayload = '';
-let requestId = '';
+// Disable repeat clicks while Web3Forms processes this submission.
 let submitting = false;
 const submitButton = form.querySelector('[type="submit"]');
 
@@ -110,30 +107,44 @@ form.addEventListener('submit', async event => {
       : 'Escribe tu nombre y cuéntanos qué necesitas limpiar.';
     return;
   }
-  const fingerprint = JSON.stringify(payload);
   const fields = form.querySelectorAll('input, select, textarea, button');
   try {
-    if (fingerprint !== previousPayload || !requestId) {
-      requestId = crypto.randomUUID();
-      previousPayload = fingerprint;
-    }
     submitting = true;
     form.setAttribute('aria-busy', 'true');
     // Prevent edits and duplicate clicks while this particular request is in flight.
     fields.forEach(field => { field.disabled = true; });
     submitButton.textContent = language === 'en' ? 'Sending…' : 'Enviando…';
     status.textContent = '';
-    const response = await fetch('/api/quotes', {
+    // Load only the public form identifier; no Gmail password is involved.
+    const settingsResponse = await fetch('/api/form-config', { signal: AbortSignal.timeout(8000) });
+    if (!settingsResponse.ok) {
+      status.textContent = language === 'en'
+        ? 'Online requests are not ready yet. Please call or email us.'
+        : 'Las solicitudes en línea todavía no están listas. Llámanos o escríbenos por correo.';
+      return;
+    }
+    const settings = await settingsResponse.json();
+    if (!settings.accessKey) throw new Error('Missing form configuration');
+    // Free Web3Forms submissions go straight from the browser to their API.
+    // The email field becomes Reply-To, so the co-op can reply in Gmail.
+    const response = await fetch('https://api.web3forms.com/submit', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...payload, requestId }),
-      signal: AbortSignal.timeout(12_000)
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        access_key: settings.accessKey,
+        name: payload.name, email: payload.email,
+        service: form.querySelector('select').selectedOptions[0].textContent,
+        message: payload.message, language: payload.language,
+        subject: language === 'es' ? 'Solicitud de cotización — Go Pro' : 'Cleaning quote request — Go Pro',
+        botcheck: Boolean(payload.website)
+      }),
+      signal: AbortSignal.timeout(15000)
     });
     const result = await response.json();
-    if (!response.ok || result.ok !== true) {
+    if (!response.ok || result.success !== true) {
       const messages = {
         400: ['Please check the form and try again.', 'Revisa el formulario e inténtalo de nuevo.'],
-        403: ['Online requests are not configured for this website address yet. Please call or email us.', 'Las solicitudes en línea todavía no están configuradas para esta dirección web. Llámanos o escríbenos por correo.'],
+        403: ['We could not send your request. Please call or email us.', 'No pudimos enviar tu solicitud. Llámanos o escríbenos por correo.'],
         429: ['Too many requests right now. Please call or email us.', 'Hay muchas solicitudes en este momento. Llámanos o escríbenos por correo.'],
         503: ['Online requests are not ready yet. Please call or email us.', 'Las solicitudes en línea todavía no están listas. Llámanos o escríbenos por correo.']
       };
@@ -141,10 +152,8 @@ form.addEventListener('submit', async event => {
       status.textContent = message[language === 'es' ? 1 : 0];
       return;
     }
-    // Only clear visitor input after the server confirms provider acceptance.
+    // Only clear visitor input after Web3Forms confirms acceptance.
     form.reset();
-    previousPayload = '';
-    requestId = '';
     status.textContent = language === 'en'
       ? 'Your quote request has been sent. Thank you! We’ll contact you to discuss the details.'
       : '¡Tu solicitud de cotización se envió! Gracias. Te contactaremos para hablar de los detalles.';

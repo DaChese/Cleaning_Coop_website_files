@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="description" content="Go Pro Cleaning Cooperative: worker-owned commercial cleaning. Contact us for a quote. English and Spanish.">
     <!-- Only our own code and the stock photo host can load. No native form posts. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://images.unsplash.com; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://images.unsplash.com; font-src 'self'; connect-src 'self' https://api.web3forms.com; object-src 'none'; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="no-referrer">
     <title>Go Pro Cleaning Cooperative</title>
     <link rel="stylesheet" href="styles.css">
@@ -90,7 +90,7 @@
 <option value="post-construction" data-en="Post-construction cleaning" data-es="Limpieza después de una obra">Post-construction cleaning</option>
             </select></label>
             <label><span data-en="What do you need cleaned?" data-es="¿Qué necesitas limpiar?">What do you need cleaned?</span><textarea name="message" maxlength="2000" rows="4" required></textarea></label>
-            <!-- Disabled until JS is ready. The same-origin server handles delivery securely. -->
+            <!-- Disabled until JS is ready. Web3Forms handles delivery from the browser. -->
             <button class="button" type="submit" disabled data-en="Send quote request" data-es="Enviar solicitud">Send quote request</button>
             <!-- Leave empty: this off-screen field helps catch automated submissions. -->
             <label class="form-trap" aria-hidden="true">Website<input name="website" maxlength="200" autocomplete="off" tabindex="-1"></label>
